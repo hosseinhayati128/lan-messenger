@@ -8,9 +8,7 @@ There is no application-imposed file-size limit. Uploads and downloads stream in
 
 Computers appear automatically after opening the messenger. The discovery dialog also lists recently seen LAN addresses; those computers must open the invite link before they can receive messages. This is browser discovery, not an exhaustive scan of every computer on the network.
 
-Each LAN address has one computer inbox. Tabs, browsers, and the Windows-local and LAN URLs share that inbox. Browser cookies help retain the identity when the address changes. Any active browser keeps the computer online. Computers sharing a proxy's LAN address also share an inbox, so this app is intended for a trusted LAN with separate computer addresses.
-
-Duplicate entries from the earlier browser-based identity model are merged automatically. Messages and valid browser sessions are retained, custom computer names are preserved, and a database backup is made before merging. Messages between duplicate entries on the same computer appear under Saved messages.
+On the HTTPS address, sign in with your username and password to open your chats and files from any PC on the LAN. If you have an older inbox, create your account from the browser that owns it and select **Keep chats and files**. Older manual HTTP installations use individual browser sessions. If the host's address changes, keep the same LAN DNS hostname and update where it points.
 
 With the manual launcher, history and attachment metadata are saved in messenger-data/history.sqlite3 beside the program. File contents are saved in messenger-data/uploads with generated storage names. Preserve both the database and uploads folder when backing up or moving the messenger. Offline recipients see queued messages and files when they return. Only the hosting computer and messenger process must be running to send or retrieve messages and files.
 
@@ -34,7 +32,7 @@ Existing permanent mount settings are respected. If the desktop mount was tempor
 
 To move the current Windows server with its history, start it with `--migration-target UBUNTU_IP`. The Windows-local page and selected Ubuntu computer show a Copy Ubuntu setup command button. Paste that command into Terminal on Ubuntu. The transfer is restricted to that selected LAN address and a random private URL. It streams files directly rather than creating another full archive on Windows. New messages pause at the snapshot so no newer conversations are left behind. The Ubuntu installer asks for the Ubuntu password, imports the database and files, starts the service, and updates the Windows page with the new address. If installation fails, retry on Ubuntu or choose Cancel move on the Windows-local page to resume the old server. Avoid running both copies as writable hosts.
 
-For this migration, the destination is `http://192.168.128.52:8765/`. Use that address on every computer once setup finishes; the old Windows-hosted address is no longer the inbox. Windows can then be shut down. Existing histories and computer names are retained. The migration keeps the original Windows data until the Ubuntu copy is verified; deleting that old copy is a separate action.
+For this migration, the destination is `http://192.168.128.52:8765/`. Use that address on every computer once setup finishes; the old Windows-hosted address is no longer the inbox. Windows can then be shut down. The transfer copies existing histories and names. Browsers retain their identities when they use the same hostname and cookie after the move. The migration keeps the original Windows data until the Ubuntu copy is verified; deleting that old copy is a separate action.
 
 The host detects its current LAN address at launch. On Ubuntu it also reads the adapter's subnet. For a particular adapter or network, run:
 

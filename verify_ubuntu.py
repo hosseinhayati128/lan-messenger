@@ -34,7 +34,7 @@ assert "Windows" not in (root / "messenger.html").read_text(encoding="utf-8").sp
 with tempfile.TemporaryDirectory(prefix="qa-ubuntu-", dir=root) as folder:
     source = Store(pathlib.Path(folder) / "source" / "history.sqlite3")
     windows, token = source.identity("", "192.168.128.230", "Windows")
-    ubuntu, _ = source.identity("", "192.168.128.52", "Linux")
+    ubuntu, ubuntu_token = source.identity("", "192.168.128.52", "Linux")
     source.send(windows, ubuntu, "Saved before changing hosts")
     payload = bytes(range(256)) * 4096
     file_id = source.attach(ubuntu, windows, "sample.bin", len(payload), io.BytesIO(payload))
@@ -67,7 +67,7 @@ with tempfile.TemporaryDirectory(prefix="qa-ubuntu-", dir=root) as folder:
     application = unpacked / "lan-messenger"
     transferred = Store(application / "messenger-data" / "history.sqlite3")
     assert transferred.identity(token, "192.168.128.230", "Windows")[0] == windows
-    assert transferred.identity("", "192.168.128.52", "Linux")[0] == ubuntu
+    assert transferred.identity(ubuntu_token, "192.168.128.52", "Linux")[0] == ubuntu
     history = transferred.history(windows, ubuntu)["messages"]
     assert len(history) == 2 and history[0]["body"] == "Saved before changing hosts"
     assert hashlib.sha256(transferred.attachment(windows, file_id)["path"].read_bytes()).digest() == hashlib.sha256(payload).digest()

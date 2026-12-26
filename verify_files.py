@@ -63,12 +63,13 @@ with tempfile.TemporaryDirectory(prefix="qa-files-", dir=root) as directory:
     assert store.attachment(bob, message)["path"].stat().st_size == size
     assert store.history(bob, alice)["messages"][0]["attachment"]["size"] == size
     assert store.state(bob)["devices"][0]["preview"] == "📎 large.bin"
-    # Identity merging must preserve the attachment as well as its message.
-    renamed, _ = store.identity("", "192.168.1.5", "Windows")
-    store.identity(cookie, "192.168.1.5", "Windows")
-    assert store.attachment(renamed, message)["path"].stat().st_size == size
+    # Moving to a reused address keeps the file private to the original browser.
+    other, _ = store.identity("", "192.168.1.5", "Windows")
+    assert store.identity(cookie, "192.168.1.5", "Windows")[0] == alice
+    assert store.attachment(other, message) is None
+    assert store.attachment(alice, message)["path"].stat().st_size == size
     with store.connect() as db:
         assert db.execute("SELECT COUNT(*) FROM attachments").fetchone()[0] == 1
         assert db.execute("SELECT COUNT(*) FROM messages").fetchone()[0] == 1
         assert not db.execute("PRAGMA foreign_key_check").fetchall()
-print("PASS: 128 MB upload with bounded memory and no app size limit; exact bytes, private download, interrupted/disk-error cleanup, restart and merged-identity persistence.")
+print("PASS: 128 MB upload with bounded memory and no app size limit; exact bytes, private download, interrupted/disk-error cleanup, restart and persistence across an IP change.")

@@ -4,79 +4,186 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LAN Messenger</title>
+<script>
+// Apply the saved theme before the page paints; unavailable storage is harmless.
+const themeMedia=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+let themePreference='system';
+try{const saved=window.localStorage.getItem('lan-messenger-theme');if(['system','light','dark'].includes(saved))themePreference=saved;}catch(error){}
+function applyTheme(){document.documentElement.dataset.theme=themePreference==='system'?(themeMedia&&themeMedia.matches?'dark':'light'):themePreference;}
+applyTheme();
+</script>
 <style>
-:root{font-family:Inter,Segoe UI,system-ui,sans-serif;color:#19283a;background:#edf1f5;color-scheme:light}
+:root{--text:#19283a;--muted:#5c7088;--secondary:#415c78;--accent:#2167c7;--primary:#2167c7;--on-primary:#fff;--focus:#377cb9;--page:#edf1f5;--surface:#fff;--sidebar:#f9fbfd;--canvas:#f4f7fb;--input:#fafbfd;--border:#dce5ef;--hover:#edf3fa;--selected:#e5effc;--outgoing:#e4efff;--outgoing-border:#d5e5fc;--code:#edf2f8;--notice:#eff6ff;--inline:#2333480d;--spoiler:#61758c;--success:#16805a;--warning:#a36218;--offline:#8794a3;--error:#bd493b;--shadow:#00000014;--backdrop:#172f4580;--toast:#263a51;--toast-text:#fff;--scrollbar:#a4b2c2;--selection:#c5defb;--selection-text:#19283a}
+:root[data-theme="dark"]{color-scheme:dark;--text:#e7eef6;--muted:#a8b9cc;--secondary:#b5c8dc;--accent:#83c2fa;--primary:#72b7ef;--on-primary:#101c28;--focus:#83c2fa;--page:#0c131b;--surface:#17212b;--sidebar:#151f29;--canvas:#101923;--input:#111b25;--border:#304152;--hover:#223345;--selected:#25425b;--outgoing:#23445e;--outgoing-border:#315976;--code:#111d28;--notice:#1b3043;--inline:#ffffff12;--spoiler:#607b95;--success:#51cea0;--warning:#e6b778;--offline:#6b7d91;--error:#ffaca2;--shadow:#00000038;--backdrop:#050b14b3;--toast:#dce8f4;--toast-text:#17212b;--scrollbar:#425b73;--selection:#315f83;--selection-text:#fff}
+
+:root{font-family:Inter,Segoe UI,system-ui,sans-serif;color:var(--text);background:var(--page);color-scheme:light}
 *{box-sizing:border-box}body{margin:0}button,input,textarea{font:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.5}
-button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #7bb9ee;outline-offset:2px}
-.app{display:grid;grid-template-columns:300px minmax(0,1fr);height:100dvh;max-width:1400px;margin:auto;background:white;box-shadow:0 0 60px #273a5110}
-.sidebar{display:flex;flex-direction:column;border-right:1px solid #e2e8ef;min-height:0;background:#f9fbfd}
-.brand{display:flex;gap:12px;align-items:center;padding:25px 22px 18px}.logo{background:#2167c7;color:white;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:22px}
-h1{font-size:18px;margin:0;letter-spacing:-.3px}.sub{font-size:12px;color:#788698;margin-top:3px}
-.profile{padding:0 20px 18px;border-bottom:1px solid #e2e8ef}.label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#7b899a;margin-bottom:8px;display:block}
-.name-row{display:flex;gap:6px}input{min-width:0;width:100%;border:1px solid #dbe3ec;border-radius:8px;padding:8px 10px;background:white;color:#263a51}
-.quiet{border:1px solid #dce5ef;background:white;color:#415c78;border-radius:8px;padding:8px 10px;font-size:12px}
-.your-ip{font-size:11px;color:#8a96a4;margin-top:7px}.device-heading{display:flex;justify-content:space-between;align-items:center;padding:20px 20px 10px}
-.device-heading h2{font-size:13px;margin:0}.count{font-size:11px;color:#8794a3}.contacts{overflow-y:auto;flex:1;padding:0 9px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.app{display:grid;grid-template-columns:300px minmax(0,1fr);height:100dvh;max-width:1400px;margin:auto;background:var(--surface);box-shadow:0 8px 32px var(--shadow)}
+.sidebar{display:flex;flex-direction:column;border-right:1px solid var(--border);min-height:0;background:var(--sidebar)}
+.brand{display:flex;gap:12px;align-items:center;padding:25px 22px 18px}.logo{background:var(--accent);color:var(--on-primary);width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:22px}
+h1{font-size:18px;margin:0;letter-spacing:-.3px}.sub{font-size:12px;color:var(--muted);margin-top:3px}
+.profile{padding:0 20px 18px;border-bottom:1px solid var(--border)}.label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px;display:block}
+.name-row{display:flex;gap:6px}input{min-width:0;width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface);color:var(--text)}
+.quiet{border:1px solid var(--border);background:var(--surface);color:var(--secondary);border-radius:8px;padding:8px 10px;font-size:12px}
+.your-ip{font-size:11px;color:var(--muted);margin-top:7px}.device-heading{display:flex;justify-content:space-between;align-items:center;padding:20px 20px 10px}
+.device-heading h2{font-size:13px;margin:0}.count{font-size:11px;color:var(--muted)}.contacts{overflow-y:auto;flex:1;padding:0 9px}
 .contact{border:0;width:100%;display:flex;align-items:center;gap:10px;background:transparent;padding:12px 11px;border-radius:10px;text-align:left;color:inherit;margin:3px 0}
-.contact:hover{background:#edf3fa}.contact.active{background:#e5effc}.avatar{width:36px;height:36px;border-radius:12px;background:#e6ecf3;display:grid;place-items:center;font-size:13px;font-weight:700;color:#507092;flex:none;position:relative}
-.online-dot{position:absolute;bottom:-1px;right:-1px;width:10px;height:10px;border:2px solid #f9fbfd;border-radius:50%;background:#aeb9c5}.online-dot.on{background:#20a675}
+.contact:hover{background:var(--hover)}.contact.active{background:var(--selected)}.avatar{width:36px;height:36px;border-radius:12px;background:var(--border);display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--secondary);flex:none;position:relative}
+.online-dot{position:absolute;bottom:-1px;right:-1px;width:10px;height:10px;border:2px solid var(--sidebar);border-radius:50%;background:var(--offline)}.online-dot.on{background:var(--success)}
 .contact-main{min-width:0;flex:1}.contact-top{display:flex;align-items:center;gap:7px}.contact-name{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.preview{display:block;font-size:12px;color:#8090a2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}.badge{background:#2167c7;color:white;min-width:20px;height:20px;padding:2px 6px;border-radius:12px;text-align:center;font-size:11px;margin-left:auto}
-.sidebar-foot{border-top:1px solid #e2e8ef;padding:15px 20px;font-size:11px;color:#8090a2;line-height:1.6}.sidebar-foot button{width:100%;margin-bottom:9px}
-.connection{display:flex;align-items:center;gap:6px}.connection-dot{width:6px;height:6px;border-radius:50%;background:#20a675}.connection-dot.off{background:#dc8a34}
-.main{display:flex;flex-direction:column;min-width:0;min-height:0}.chat-head{height:83px;padding:17px 27px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #e8edf3}
-.migration-notice{padding:14px 25px;background:#eff6ff;border-bottom:1px solid #d5e5fc;font-size:12px;line-height:1.6;color:#426381}.migration-notice p{margin:4px 0 10px}.migration-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.migration-actions a{color:#2167c7;font-weight:600}.migration-notice details{margin-top:8px}.migration-notice summary{cursor:pointer}.migration-command{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;max-height:100px;overflow:auto;font-size:11px;margin:7px 0 0}
-.chat-title{font-size:16px;font-weight:650}.chat-meta{font-size:12px;color:#8190a0;margin-top:4px}.head-copy{margin-left:auto}
-.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;background:#fcfdff}.empty-icon{font-size:40px;margin-bottom:18px}.empty h2{font-size:23px;letter-spacing:-.7px;margin:0 0 12px}.empty p{max-width:390px;color:#8090a2;line-height:1.7;font-size:14px;margin:0}
-.invite{margin-top:22px;background:white;border:1px solid #dfe7f0;border-radius:10px;padding:13px 17px;max-width:100%;overflow-wrap:anywhere;color:#2167c7;font-size:13px}
-.chat-body{flex:1;min-height:0;overflow:auto;background:#f4f7fb;padding:23px 28px;scroll-behavior:smooth}.earlier{display:block;margin:0 auto 20px}
-.message{display:flex;flex-direction:column;align-items:flex-start;margin-bottom:15px}.message.mine{align-items:flex-end}.bubble{max-width:min(86%,720px);background:white;border:1px solid #e3eaf2;border-radius:13px 13px 13px 3px;padding:12px 15px;box-shadow:0 2px 5px #23334803}
-.mine .bubble{background:#e4efff;border-color:#d5e5fc;border-radius:13px 13px 3px 13px}.body{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;max-height:360px;overflow:auto;margin:0;font-size:14px;line-height:1.65;font-family:inherit;user-select:text}
-.bubble-footer{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:7px;font-size:10px;color:#8a9bb0}.copy-message{border:0;background:transparent;padding:2px 0;color:#607f9f;font-size:10px}
-.attachment{display:flex;align-items:center;gap:12px;text-decoration:none;color:#2167c7;min-width:0;padding:3px 0}.file-icon{font-size:24px;flex:none}.file-details{min-width:0;flex:1}.file-name{display:block;font-size:13px;font-weight:600;overflow-wrap:anywhere;word-break:break-word;line-height:1.5}.file-size{display:block;color:#7e91a8;font-size:11px;margin-top:4px}.download-label{font-size:11px;flex:none}.attachment:hover .download-label{text-decoration:underline}.bubble.file-bubble{width:min(86%,440px)}
-.day{font-size:10px;color:#93a0b2;text-align:center;margin:12px 0 22px}.conversation-empty{text-align:center;color:#91a0b0;font-size:13px;margin:45px 0}
-.composer-wrap{padding:15px 25px 12px;border-top:1px solid #e6ecf3;background:white}.composer{display:flex;gap:12px;align-items:flex-end}.composer textarea{resize:vertical;min-height:58px;max-height:200px;width:100%;border:1px solid #dce4ee;border-radius:11px;padding:13px 15px;background:#fafbfd;line-height:1.5;color:#253c57;font-size:14px}
-.primary{background:#2167c7;border:1px solid #2167c7;color:white;padding:12px 20px;border-radius:10px;font-size:13px;font-weight:600}.composer-hint{font-size:10px;color:#9aa6b5;margin-top:8px}.error{color:#bd493b;font-size:12px;min-height:17px;padding-top:5px}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#263a51;color:white;padding:10px 16px;border-radius:8px;font-size:12px;z-index:10}
-.composer-tools{display:flex;align-items:center;gap:10px;margin-bottom:9px}.composer-tools .quiet{font-size:11px}.attachment-hint{font-size:11px;color:#8493a6}.pending-files{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:9px}.pending-file{display:flex;align-items:center;gap:8px;max-width:100%;background:#f0f5fc;border:1px solid #dce7f6;padding:6px 9px;border-radius:8px;font-size:11px;color:#496987}.pending-file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.remove-file{background:transparent;border:0;color:#6f8197;padding:1px 4px;font-size:16px;flex:none}.upload-status{display:flex;align-items:center;gap:10px;margin-top:10px;min-width:0}.upload-status progress{width:100%;height:6px;accent-color:#2167c7}.upload-info{min-width:0;flex:1}.upload-text{font-size:11px;color:#59789c;overflow-wrap:anywhere;margin-bottom:4px}.main.dragging{outline:3px dashed #7bb9ee;outline-offset:-5px}
-dialog{border:1px solid #dce5ef;border-radius:15px;padding:25px;width:min(520px,90vw);box-shadow:0 20px 100px #1a324630;color:inherit}dialog::backdrop{background:#172f4540}dialog h2{margin:0 0 12px;font-size:20px}dialog p{font-size:13px;color:#7c8d9f;line-height:1.7}.neighbor{padding:10px 0;border-bottom:1px solid #e9eef4;font-size:13px;display:flex;justify-content:space-between}.neighbor span{color:#8c9aab;font-size:11px}
+.preview{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}.badge{background:var(--accent);color:var(--on-primary);min-width:20px;height:20px;padding:2px 6px;border-radius:12px;text-align:center;font-size:11px;margin-left:auto}
+.sidebar-foot{border-top:1px solid var(--border);padding:15px 20px;font-size:11px;color:var(--muted);line-height:1.6}.sidebar-foot button{width:100%;margin-bottom:9px}
+.connection{display:flex;align-items:center;gap:6px}.connection-dot{width:6px;height:6px;border-radius:50%;background:var(--success)}.connection-dot.off{background:var(--warning)}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}.chat-head{height:83px;padding:17px 27px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border)}
+.migration-notice{padding:14px 25px;background:var(--notice);border-bottom:1px solid var(--outgoing-border);font-size:12px;line-height:1.6;color:var(--secondary)}.migration-notice p{margin:4px 0 10px}.migration-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.migration-actions a{color:var(--accent);font-weight:600}.migration-notice details{margin-top:8px}.migration-notice summary{cursor:pointer}.migration-command{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;max-height:100px;overflow:auto;font-size:11px;margin:7px 0 0}
+.chat-title{font-size:16px;font-weight:650}.chat-meta{font-size:12px;color:var(--muted);margin-top:4px}.head-copy{margin-left:auto}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;background:var(--canvas)}.empty-icon{font-size:40px;margin-bottom:18px}.empty h2{font-size:23px;letter-spacing:-.7px;margin:0 0 12px}.empty p{max-width:390px;color:var(--muted);line-height:1.7;font-size:14px;margin:0}
+.invite{margin-top:22px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px 17px;max-width:100%;overflow-wrap:anywhere;color:var(--accent);font-size:13px}
+.chat-body{flex:1;min-height:0;overflow:auto;background:var(--canvas);padding:23px 28px;scroll-behavior:smooth}.earlier{display:block;margin:0 auto 20px}
+.message{display:flex;flex-direction:column;align-items:flex-start;margin-bottom:15px}.message.mine{align-items:flex-end}.bubble{max-width:min(86%,720px);background:var(--surface);border:1px solid var(--border);border-radius:13px 13px 13px 3px;padding:12px 15px;box-shadow:0 2px 5px var(--shadow)}
+.mine .bubble{background:var(--outgoing);border-color:var(--outgoing-border);border-radius:13px 13px 3px 13px}.body{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;margin:0;font-size:14px;line-height:1.65;font-family:inherit;user-select:text}
+.bubble-footer{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:7px;font-size:11px;color:var(--muted)}.copy-message{border:0;background:transparent;padding:2px 0;color:var(--muted);font-size:11px}
+.attachment{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--accent);min-width:0;padding:3px 0}.file-icon{font-size:24px;flex:none}.file-details{min-width:0;flex:1}.file-name{display:block;font-size:13px;font-weight:600;overflow-wrap:anywhere;word-break:break-word;line-height:1.5}.file-size{display:block;color:var(--muted);font-size:11px;margin-top:4px}.download-label{font-size:11px;flex:none}.attachment:hover .download-label{text-decoration:underline}.bubble.file-bubble{width:min(86%,440px)}
+.day{font-size:11px;color:var(--muted);text-align:center;margin:12px 0 22px}.conversation-empty{text-align:center;color:var(--muted);font-size:13px;margin:45px 0}
+.composer-wrap{padding:15px 25px 12px;border-top:1px solid var(--border);background:var(--surface)}.composer{display:flex;gap:12px;align-items:flex-end}.composer textarea{resize:vertical;min-height:58px;max-height:200px;width:100%;border:1px solid var(--border);border-radius:11px;padding:13px 15px;background:var(--input);line-height:1.5;color:var(--text);font-size:14px}
+.primary{background:var(--accent);border:1px solid var(--accent);color:var(--on-primary);padding:12px 20px;border-radius:10px;font-size:13px;font-weight:600}.composer-hint{font-size:11px;color:var(--muted);margin-top:8px}.error{color:var(--error);font-size:12px;min-height:17px;padding-top:5px}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--on-primary);padding:10px 16px;border-radius:8px;font-size:12px;z-index:10}
+.composer-tools{display:flex;align-items:center;gap:10px;margin-bottom:9px}.composer-tools .quiet{font-size:11px}.attachment-picker{position:relative;max-width:100%}.attachment-options{position:absolute;bottom:calc(100% + 6px);left:0;z-index:5;width:168px;max-width:calc(100vw - 174px);padding:5px;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px var(--shadow)}.attachment-options button{display:block;width:100%;min-height:44px;padding:10px 12px;text-align:left;background:transparent;border:0;border-radius:6px;color:var(--text);font:inherit;font-size:13px}.attachment-options button:hover{background:var(--hover)}.attachment-picker button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.attachment-hint{font-size:11px;color:var(--muted)}.pending-files{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:9px}.pending-file{display:flex;align-items:center;gap:8px;max-width:100%;background:var(--notice);border:1px solid var(--border);padding:6px 9px;border-radius:8px;font-size:11px;color:var(--secondary)}.pending-file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.remove-file{background:transparent;border:0;color:var(--muted);padding:1px 4px;font-size:16px;flex:none}.upload-status{display:flex;align-items:center;gap:10px;margin-top:10px;min-width:0}.upload-status progress{width:100%;height:6px;accent-color:var(--accent)}.upload-info{min-width:0;flex:1}.upload-text{font-size:11px;color:var(--muted);overflow-wrap:anywhere;margin-bottom:4px}.main.dragging{outline:3px dashed var(--focus);outline-offset:-5px}
+dialog{border:1px solid var(--border);border-radius:15px;padding:25px;width:min(520px,90vw);box-shadow:0 20px 100px var(--shadow);color:inherit}dialog::backdrop{background:var(--backdrop)}dialog h2{margin:0 0 12px;font-size:20px}dialog p{font-size:13px;color:var(--muted);line-height:1.7}.neighbor{padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;display:flex;justify-content:space-between}.neighbor span{color:var(--muted);font-size:11px}
 [hidden]{display:none!important}
 @media(max-width:720px){.app{grid-template-columns:210px minmax(0,1fr)}.brand{padding:18px 12px}.profile{padding:0 12px 15px}.device-heading{padding:15px 12px 8px}.contact{padding:10px 6px}.chat-head{padding:14px}.chat-body{padding:16px 12px}.composer-wrap{padding:12px}.bubble{max-width:95%}.head-copy{display:none}.logo{width:32px;height:32px}.brand h1{font-size:15px}.sidebar-foot{padding:12px}}
-@media(max-width:480px){.app{grid-template-columns:150px minmax(0,1fr)}.avatar{display:none}.brand{gap:5px}.logo{display:none}.contact-name{font-size:12px}.profile .quiet{padding:7px}.sidebar-foot{font-size:10px}.composer{flex-direction:column;align-items:stretch}.primary{padding:9px 12px}.chat-head{height:75px}.chat-title{font-size:14px}}
+@media(max-width:480px){.app{grid-template-columns:150px minmax(0,1fr)}.avatar{display:none}.brand{gap:5px}.logo{display:none}.contact-name{font-size:12px}.profile .quiet{padding:7px}.sidebar-foot{font-size:11px}.composer{flex-direction:column;align-items:stretch}.primary{padding:9px 12px}.chat-head{height:75px}.chat-title{font-size:14px}}
 @media(max-width:480px){.bubble.file-bubble{width:100%;max-width:100%;padding:10px}.attachment{gap:6px;flex-wrap:wrap}.file-icon{font-size:18px}.download-label{width:100%;margin-top:4px}.attachment-hint{display:none}.upload-status{flex-wrap:wrap}}
+
+.format-toolbar{display:flex;flex-wrap:wrap;gap:3px;margin:0 0 9px}.format-toolbar button{min-width:34px;min-height:36px;padding:6px 8px;background:transparent;border:0;border-radius:6px;color:var(--secondary);font-family:inherit;font-size:12px}.format-toolbar button:hover{background:var(--hover);color:var(--accent)}.format-toolbar button:focus-visible,.copy-code:focus-visible,.spoiler:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.format-toolbar button:disabled{opacity:.45;cursor:default}.body strong{font-weight:700}.body u{text-underline-offset:3px}.inline-code{background:var(--inline);padding:2px 5px;border-radius:4px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.92em;box-decoration-break:clone}.code-block{margin:8px 0;max-width:100%;background:var(--code);border-radius:8px;overflow:hidden;white-space:normal;color:var(--text)}.code-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;padding:6px 12px;font-size:11px;color:var(--secondary)}.code-head>span{white-space:nowrap}.copy-code{white-space:nowrap;padding:6px 0;background:transparent;border:0;color:var(--accent);font-size:11px}.code-block pre{margin:0;padding:10px 12px 14px;max-width:100%;overflow-x:auto;white-space:pre;word-break:normal;overflow-wrap:normal;tab-size:4;line-height:1.6;font-size:12px;overscroll-behavior-x:contain}.code-block code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}.body blockquote{margin:8px 0;padding:10px 14px;background:var(--code);border-radius:8px;color:var(--secondary);white-space:pre-wrap}.spoiler{display:inline;padding:1px 4px;border:0;border-radius:4px;background:var(--spoiler);color:inherit;font:inherit;text-align:inherit;overflow-wrap:anywhere}.spoiler[aria-pressed="false"]>span{visibility:hidden}.spoiler[aria-pressed="true"]{background:var(--inline)}
+
+html{scrollbar-color:var(--scrollbar) var(--canvas)}::selection{background:var(--selection);color:var(--selection-text)}input,textarea{caret-color:var(--accent)}input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
+.primary,.logo,.badge{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}.toast{background:var(--toast);color:var(--toast-text)}.avatar{background:var(--hover)}dialog{background:var(--surface)}
+.theme-control{display:flex;align-items:center;gap:8px;margin-bottom:12px}.theme-control label{color:var(--muted);font-size:11px}.theme-control select{min-width:0;flex:1;width:100%;padding:7px 8px;border:1px solid var(--border);border-radius:7px;background:var(--input);color:var(--text);font:inherit;font-size:12px}.theme-control select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+@media(max-width:480px){.theme-control{align-items:stretch;flex-direction:column;gap:4px}}
+.name-row{flex-wrap:wrap}.name-row input{flex:1 1 110px;width:0}.name-row button{flex:none}.profile .reset-name{display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:50%}.reset-name:hover{background:var(--hover);color:var(--accent)}
+
+.message-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.delete-message{border:0;background:transparent;color:var(--muted);padding:4px 0;min-height:28px;font-size:11px}.delete-message:hover{color:var(--error)}.delete-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:20px}.danger{border:1px solid var(--error);background:transparent;color:var(--error);padding:9px 12px;border-radius:8px;font-size:12px}.danger:hover{background:var(--inline)}.delete-preview{margin:12px 0;padding:10px 12px;background:var(--code);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:120px;overflow:auto;font-size:13px}.delete-message:focus-visible,.danger:focus-visible{outline:2px solid var(--focus);outline-offset:2px}#delete-dialog{max-height:90dvh;overflow:auto}#delete-error:empty{display:none}
+.auth{min-height:100dvh;display:grid;place-items:center;padding:24px}
+.auth-card{width:min(100%,390px);padding:26px;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:0 8px 32px var(--shadow)}
+.auth-card h1{font-size:21px;margin-bottom:20px}
+.auth-card form{display:grid;gap:12px}
+.auth-card label{font-size:13px;font-weight:600}
+.auth-field{display:grid;gap:5px}
+.auth-choice{display:flex;align-items:flex-start;gap:8px;line-height:1.5}
+.auth-choice input{width:auto;margin:3px 0 0}
+.auth-card .error:empty{display:none}
+.auth-card .quiet{justify-self:center}
+.account-line,.contact-handle{color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.contact-handle{flex:0 1 auto}
 </style>
 </head>
 <body>
-<div class="app">
+<main id="account-gate" class="auth" hidden>
+  <section class="auth-card" aria-labelledby="account-title">
+    <h1 id="account-title">Sign in to LAN Messenger</h1>
+    <form id="account-form" method="post" action="/api/login">
+      <label class="auth-field">Username
+        <input id="account-username" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="32" required>
+      </label>
+      <label class="auth-field">Password
+        <input id="account-password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+      </label>
+      <p class="your-ip" id="account-rules" hidden>Use 3 to 32 letters, numbers, dots, underscores or hyphens for your username and at least 15 characters for your password.</p>
+      <label id="account-claim-box" class="auth-choice" hidden>
+        <input id="account-claim" type="checkbox" checked>
+        <span id="account-claim-label"></span>
+      </label>
+      <div id="account-error" class="error" role="alert"></div>
+      <button id="account-action" class="primary" type="submit">Sign in</button>
+      <button id="account-switch" class="quiet" type="button">Create an account</button>
+    </form>
+  </section>
+</main>
+<div class="app" id="messenger-app">
 <aside class="sidebar">
   <div class="brand"><div class="logo" aria-hidden="true">↔</div><div><h1>LAN Messenger</h1><div class="sub">A conversation, close by.</div></div></div>
-  <form class="profile" id="profile"><label class="label" for="name">This computer</label><div class="name-row"><input id="name" maxlength="48" aria-label="Computer name" autocomplete="off"><button class="quiet">Save</button></div><div id="your-ip" class="your-ip"></div></form>
-  <div class="device-heading"><h2>Computers</h2><span class="count" id="device-count"></span></div>
+  <form class="profile" id="profile"><label class="label" for="name" id="name-label">This computer</label><div class="name-row"><input id="name" maxlength="48" aria-label="Computer name" autocomplete="off"><button class="quiet" id="save-name">Save</button><button class="quiet reset-name" id="reset-name" type="button" title="Reset name" aria-label="Reset name"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2.8 8.5"/><path d="M3 4v6h6"/></svg></button></div><div id="your-ip" class="your-ip"></div><div id="account-handle" class="account-line" hidden></div></form>
+  <div class="device-heading"><h2 id="contacts-heading">Computers</h2><span class="count" id="device-count"></span></div>
   <nav id="contacts" class="contacts" aria-label="Computers and conversations"></nav>
-  <div class="sidebar-foot"><button class="quiet" id="discover">Find devices &amp; invite</button><div class="connection"><span id="connection-dot" class="connection-dot"></span><span id="connection">Connecting…</span></div><div>History and files are saved on the host computer.</div></div>
+  <div class="sidebar-foot"><div class="theme-control"><label for="theme">Appearance</label><select id="theme" aria-label="Appearance"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></div><button class="quiet" id="discover">Find devices &amp; invite</button><button class="quiet" id="sign-out" type="button" hidden>Sign out</button><div class="connection"><span id="connection-dot" class="connection-dot"></span><span id="connection">Connecting…</span></div><div>History and files are saved on the host computer.</div></div>
 </aside>
 <main class="main">
   <aside id="migration-notice" class="migration-notice" aria-label="Move hosting to Ubuntu" hidden><strong id="migration-title"></strong><p id="migration-description"></p><div class="migration-actions"><button id="copy-setup" type="button" class="quiet" hidden>Copy Ubuntu setup command</button><a id="open-ubuntu" hidden>Open Ubuntu messenger →</a><button id="cancel-migration" type="button" class="quiet" hidden>Cancel move</button></div><details id="setup-details" hidden><summary>Show terminal command</summary><pre id="migration-command" class="migration-command"></pre></details></aside>
   <header class="chat-head"><div id="chat-avatar" class="avatar" aria-hidden="true">↔</div><div><div id="chat-title" class="chat-title">Your local inbox</div><div id="chat-meta" class="chat-meta">Choose a computer to start a conversation</div></div><button id="copy-invite" class="quiet head-copy">Copy invite link</button></header>
-  <section id="welcome" class="empty"><div class="empty-icon" aria-hidden="true">✉</div><h2>Pick a computer. Say hello.</h2><p>Open this link on another computer to join. It will appear in the list automatically, ready to send and receive messages.</p><div id="invite-url" class="invite"></div></section>
-  <section id="chat-body" class="chat-body" aria-label="Conversation history" hidden><button id="earlier" class="quiet earlier" hidden>Load earlier messages</button><div id="messages"></div></section>
-  <form id="send-form" class="composer-wrap" hidden><div class="composer-tools"><button class="quiet" id="attach" type="button">📎 Attach files</button><span class="attachment-hint">Or drop files into this chat</span><input id="file-input" type="file" multiple aria-label="Choose files" hidden></div><div id="pending-files" class="pending-files" aria-label="Files to send" hidden></div><div class="composer"><textarea id="compose" dir="auto" aria-label="Message" placeholder="Type or paste a message…"></textarea><button class="primary" id="send">Send</button></div><div id="upload-status" class="upload-status" role="status" hidden><div class="upload-info"><div id="upload-text" class="upload-text"></div><progress id="upload-progress" max="100" value="0" aria-label="Upload progress"></progress></div><button id="cancel-upload" type="button" class="quiet">Cancel upload</button></div><div class="composer-hint">Enter to send · Shift+Enter for a new line</div><div id="error" class="error" role="status"></div></form>
+  <section id="welcome" class="empty"><div class="empty-icon" aria-hidden="true">✉</div><h2 id="welcome-title">Pick a computer. Say hello.</h2><p id="welcome-description">Open this link on another computer to join. It will appear in the list automatically, ready to send and receive messages.</p><div id="invite-url" class="invite"></div></section>
+  <section id="chat-body" class="chat-body" aria-label="Conversation history" tabindex="-1" hidden><button id="earlier" class="quiet earlier" hidden>Load earlier messages</button><div id="messages"></div></section>
+  <form id="send-form" class="composer-wrap" hidden><div class="composer-tools"><div class="attachment-picker" id="attachment-picker"><button class="quiet" id="attach" type="button" aria-expanded="false" aria-controls="attachment-options">📎 Attach files</button><div id="attachment-options" class="attachment-options" role="group" aria-label="Attachment options" hidden><button id="choose-files" type="button">Choose files</button><button id="take-photo" type="button">Take photo</button></div></div><span class="attachment-hint">Drop files or paste images</span><input id="file-input" type="file" multiple aria-label="Choose files" hidden><input id="photo-input" type="file" accept="image/*" capture="environment" aria-label="Take photo" hidden></div><div id="pending-files" class="pending-files" aria-label="Files to send" hidden></div><div class="format-toolbar" role="group" aria-label="Text formatting"><button type="button" id="format-bold" data-format="bold" title="Bold (Ctrl+B)" aria-label="Bold"><b>B</b></button><button type="button" id="format-italic" data-format="italic" title="Italic (Ctrl+I)" aria-label="Italic"><i>I</i></button><button type="button" id="format-underline" data-format="underline" title="Underline (Ctrl+U)" aria-label="Underline"><u>U</u></button><button type="button" id="format-strike" data-format="strike" title="Strikethrough (Ctrl+Shift+X)" aria-label="Strikethrough"><s>S</s></button><button type="button" id="format-code" data-format="code" title="Inline code (Ctrl+Shift+M)" aria-label="Inline code">&lt;/&gt;</button><button type="button" id="format-block" data-format="block" title="Code block" aria-label="Code block">Code</button><button type="button" id="format-quote" data-format="quote" title="Quote (Ctrl+Shift+.)" aria-label="Quote">Quote</button><button type="button" id="format-spoiler" data-format="spoiler" title="Spoiler" aria-label="Spoiler">Spoiler</button></div><div class="composer"><textarea id="compose" dir="auto" aria-label="Message" placeholder="Type or paste a message…"></textarea><button class="primary" id="send">Send</button></div><div id="upload-status" class="upload-status" role="status" hidden><div class="upload-info"><div id="upload-text" class="upload-text"></div><progress id="upload-progress" max="100" value="0" aria-label="Upload progress"></progress></div><button id="cancel-upload" type="button" class="quiet">Cancel upload</button></div><div class="composer-hint">Enter to send · Shift+Enter for a new line</div><div id="error" class="error" role="status"></div></form>
 </main>
 </div>
 <dialog id="discovery"><h2>Bring another computer in</h2><p>Open the link below on any computer on this LAN. Once it joins, select its name to send a message. Previously joined computers can receive messages while their browser is closed.</p><div id="dialog-url" class="invite"></div><button class="primary" id="dialog-copy">Copy invite link</button><h3 style="font-size:13px;margin-top:22px">Nearby network addresses</h3><p>These addresses were recently seen on the network. An address alone cannot receive messages until its computer opens this page.</p><div id="neighbors">Checking…</div><button class="quiet" id="close-dialog">Close</button></dialog>
+<dialog id="delete-dialog" aria-labelledby="delete-title"><h2 id="delete-title">Delete this message?</h2><div id="delete-preview" class="delete-preview" dir="auto"></div><p>Delete it only from your chat, or remove it from both participants’ chats. Files already downloaded cannot be removed from other devices.</p><div id="delete-error" class="error" role="alert"></div><div class="delete-actions"><button class="quiet" type="button" id="delete-cancel" autofocus>Cancel</button><button class="quiet" type="button" id="delete-me">Delete for me</button><button class="danger" type="button" id="delete-both">Delete for both</button></div></dialog>
 <div id="toast" class="toast" role="status" hidden></div>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+$('theme').value=themePreference;
+$('theme').onchange=()=>{themePreference=$('theme').value;applyTheme();try{window.localStorage.setItem('lan-messenger-theme',themePreference);}catch(error){}};
+if(themeMedia){if(themeMedia.addEventListener)themeMedia.addEventListener('change',applyTheme);else if(themeMedia.addListener)themeMedia.addListener(applyTheme);}
+
 let me=null, csrf='', devices=[], peer=null, lastCards='', lastMessages='', older=[], newest=[], more=false, busy=false, loading=false, refreshBusy=false, selectedGeneration=0, invite='';
 const drafts=new Map(), fileDrafts=new Map();let activeUpload=null,moving=false,setupCommand='';
+let historyRevision=null,pendingDelete=null,deleteBusy=false;
 const timeFormat=new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit'});
 const dateFormat=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'});
 function initials(name){return name.split(/\s+/).slice(0,2).map(word=>word[0]||'').join('').toUpperCase();}
 function formatSize(bytes){if(bytes<1024)return bytes+' B';const units=['KB','MB','GB','TB','PB'];let value=bytes/1024,index=0;while(value>=1024&&index<units.length-1){value/=1024;index++;}return value.toLocaleString(undefined,{maximumFractionDigits:1})+' '+units[index];}
-function renderFiles(){const files=fileDrafts.get(peer)||[];$('pending-files').replaceChildren();$('pending-files').hidden=!files.length;$('attach').disabled=busy||moving;
+// Create only known DOM elements; message text is never parsed as HTML.
+function renderRichText(parent,text,depth=0){
+ if(depth>=12){parent.append(document.createTextNode(text));return;}
+ const tokens=/\\([\\*_~|`<>\"])|```([\s\S]*?)```|\"\"\"([\s\S]*?)\"\"\"|`([^`\n]+)`|\*\*([^\n]+?)\*\*|__([^\n]+?)__|~~([^\n]+?)~~|<u>([^\n]+?)<\/u>|\|\|([^\n]+?)\|\||\*([^*\n]+?)\*/g;
+ const pattern=text.includes('</u>')?tokens:new RegExp(tokens.source.replace('<u>','(?!)<u>'),'g');
+ let end=0,match,afterBlock=false;
+ const appendText=(value,beforeBlock=false)=>{if(afterBlock){value=value.replace(/^\n{1,2}/,'');afterBlock=false;}if(beforeBlock)value=value.replace(/\n{1,2}$/,'');parent.append(document.createTextNode(value));};
+ while((match=pattern.exec(text))){
+  appendText(text.slice(end,match.index),match[2]!==undefined||match[3]!==undefined);end=pattern.lastIndex;
+  if(match[1]!==undefined){parent.append(document.createTextNode(match[1]));continue;}
+  if(match[2]!==undefined){
+   let code=match[2],language='';const label=/^([a-zA-Z][\w#+.-]{0,31})\n/.exec(code);
+   if(label){language=label[1];code=code.slice(label[0].length);}else if(code.startsWith('\n'))code=code.slice(1);
+   if(code.endsWith('\n'))code=code.slice(0,-1);
+   const block=document.createElement('div');block.className='code-block';block.dir='ltr';
+   const head=document.createElement('div');head.className='code-head';const name=document.createElement('span');name.textContent=language||'Code';
+   const button=document.createElement('button');button.type='button';button.className='copy-code';button.textContent='Copy code';button.onclick=()=>copy(code);head.append(name,button);
+   const pre=document.createElement('pre'),content=document.createElement('code');content.textContent=code;pre.append(content);block.append(head,pre);parent.append(block);afterBlock=true;continue;
+  }
+  if(match[3]!==undefined){const quote=document.createElement('blockquote');quote.dir='auto';renderRichText(quote,match[3].replace(/^\n|\n$/g,''),depth+1);parent.append(quote);afterBlock=true;continue;}
+  if(match[4]!==undefined){const code=document.createElement('code');code.className='inline-code';code.dir='auto';code.textContent=match[4];parent.append(code);continue;}
+  const formats=[[5,'strong'],[6,'em'],[7,'s'],[8,'u'],[9,'button'],[10,'em']];
+  for(const [index,tag] of formats){if(match[index]===undefined)continue;const node=document.createElement(tag);
+   if(index===9){node.type='button';node.className='spoiler';node.setAttribute('aria-label','Reveal spoiler');node.setAttribute('aria-pressed','false');const content=document.createElement('span');renderRichText(content,match[index],depth+1);node.append(content);node.onclick=()=>{const reveal=node.getAttribute('aria-pressed')!=='true';node.setAttribute('aria-pressed',String(reveal));node.setAttribute('aria-label',reveal?'Hide spoiler':'Reveal spoiler');};}
+   else renderRichText(node,match[index],depth+1);
+   parent.append(node);break;
+  }
+ }
+ appendText(text.slice(end));
+}
+function messagePreview(text){
+ if(text.startsWith('📎 '))return text;
+ const plain=document.createElement('div');renderRichText(plain,text.replace(/\|\|[\s\S]*?(?:\|\||$)/g,'[Spoiler]'));
+ for(const header of plain.querySelectorAll('.code-head'))header.remove();
+ return plain.textContent.replace(/\s+/g,' ').trim();
+}
+function formatSelection(style){
+ if(busy||moving||!peer)return;
+ const input=$('compose'),start=input.selectionStart,end=input.selectionEnd,selected=input.value.slice(start,end);
+ const formats={bold:['**','**'],italic:['__','__'],underline:['<u>','</u>'],strike:['~~','~~'],spoiler:['||','||'],code:['`','`'],block:['```\n','\n```'],quote:['\"\"\"\n','\n\"\"\"']};
+ if(style==='mono')style=selected.includes('\n')?'block':'code';
+ let [open,close]=formats[style],from=start,to=end,replacement=selected,selectionStart,selectionEnd;
+ if(start>=open.length&&input.value.slice(start-open.length,start)===open&&input.value.slice(end,end+close.length)===close){from-=open.length;to+=close.length;selectionStart=from;selectionEnd=from+selected.length;}
+ else if(selected.startsWith(open)&&selected.endsWith(close)&&selected.length>=open.length+close.length){replacement=selected.slice(open.length,-close.length);selectionStart=start;selectionEnd=start+replacement.length;}
+ else {replacement=open+selected+close;selectionStart=start+open.length;selectionEnd=selectionStart+selected.length;}
+ input.focus();input.setRangeText(replacement,from,to,'preserve');input.setSelectionRange(selectionStart,selectionEnd);drafts.set(peer,input.value);
+}
+function renderFiles(){const files=fileDrafts.get(peer)||[];$('pending-files').replaceChildren();$('pending-files').hidden=!files.length;$('attach').disabled=busy||moving;for(const button of document.querySelectorAll('[data-format]'))button.disabled=busy||moving;if(busy||moving)closeAttachments();
  for(const file of files){const row=document.createElement('div');row.className='pending-file';const label=document.createElement('span');label.textContent=file.name+' · '+formatSize(file.size);label.title=file.name;const remove=document.createElement('button');remove.type='button';remove.className='remove-file';remove.textContent='×';remove.setAttribute('aria-label','Remove '+file.name);remove.disabled=busy;remove.onclick=()=>{fileDrafts.set(peer,(fileDrafts.get(peer)||[]).filter(item=>item!==file));renderFiles();};row.append(label,remove);$('pending-files').append(row);}}
-function addFiles(files){if(!peer||busy||moving)return;fileDrafts.set(peer,(fileDrafts.get(peer)||[]).concat(Array.from(files)));renderFiles();$('error').textContent='';}
-function showMigration(value){moving=Boolean(value&&value.paused);setupCommand=value&&value.command||'';$('migration-notice').hidden=!(value&&(setupCommand||value.paused||value.completed));$('send').disabled=busy||moving;$('attach').disabled=busy||moving;if(!value)return;
+function addFiles(files,target=peer){if(!target||busy||moving||devices.find(item=>item.id===target)?.archived)return;fileDrafts.set(target,(fileDrafts.get(target)||[]).concat(Array.from(files)));renderFiles();$('error').textContent='';}
+function showMigration(value){moving=Boolean(value&&value.paused);setupCommand=value&&value.command||'';$('migration-notice').hidden=!(value&&(setupCommand||value.paused||value.completed));$('send').disabled=busy||moving;$('attach').disabled=busy||moving;for(const button of document.querySelectorAll('.delete-message'))button.disabled=moving;for(const button of document.querySelectorAll('[data-format]'))button.disabled=busy||moving;if(busy||moving)closeAttachments();if(!value)return;
  $('migration-title').textContent=value.completed?'Ubuntu now hosts your messenger':value.paused?'Moving the messenger to Ubuntu':'Ready to host on Ubuntu';
  $('migration-description').textContent=value.completed?'Use the Ubuntu address on every computer. Windows can now be shut down.':value.paused?'Messages on this server are paused while the current chats and files move to Ubuntu.':'On Ubuntu, paste the setup command into Terminal. It transfers your chats and files, then asks for your Ubuntu password to install the service.';
  $('copy-setup').hidden=!setupCommand;$('setup-details').hidden=!setupCommand;$('migration-command').textContent=setupCommand;$('open-ubuntu').hidden=!value.completed;$('open-ubuntu').href=value.target;$('cancel-migration').hidden=!(value.local&&value.paused&&!value.completed);}
@@ -90,43 +197,184 @@ async function copy(text){let done=false;try{if(navigator.clipboard&&window.isSe
  if(!done){const old=document.activeElement;const area=document.createElement('textarea');area.value=text;area.style.cssText='position:fixed;left:-9999px;top:0';document.body.append(area);area.select();try{done=document.execCommand('copy');}catch(error){}area.remove();if(old)old.focus();}
  toast(done?'Copied to clipboard.':'Select the message text and press Ctrl+C.');}
 async function api(path,data){const options={cache:'no-store',credentials:'same-origin'};if(data!==undefined){options.method='POST';options.headers={'Content-Type':'application/json','X-CSRF-Token':csrf};options.body=JSON.stringify(data);}
- const response=await fetch(path,options);const value=await response.json();if(!response.ok)throw new Error(value.error||'Request failed.');return value;}
+ const response=await fetch(path,options);const value=await response.json();
+ if(!response.ok)throw Object.assign(new Error(value.error||'Request failed.'),{status:response.status,data:value});
+ return value;}
+
+let signingUp=false, authBusy=false, existingInbox=null;
+function renderAccountForm(){
+ $('account-title').textContent=signingUp?'Create a LAN Messenger account':'Sign in to LAN Messenger';
+ $('account-action').textContent=signingUp?'Create account':'Sign in';
+ $('account-switch').textContent=signingUp?'Back to sign in':'Create an account';
+ $('account-password').autocomplete=signingUp?'new-password':'current-password';
+ $('account-rules').hidden=!signingUp;
+ $('account-claim-box').hidden=!(signingUp&&existingInbox);
+ $('account-claim-label').textContent=existingInbox?'Keep chats and files from '+existingInbox+' on this browser.':'';
+}
+$('account-switch').onclick=()=>{
+ signingUp=!signingUp;
+ $('account-error').textContent='';
+ $('account-password').value='';
+ renderAccountForm();
+ $('account-username').focus();
+};
+$('account-form').onsubmit=async event=>{
+ event.preventDefault();
+ if(authBusy)return;
+ authBusy=true;
+ $('account-action').disabled=true;
+ $('account-switch').disabled=true;
+ $('account-error').textContent='';
+ try{
+  await api(signingUp?'/api/signup':'/api/login',{
+   username:$('account-username').value,
+   password:$('account-password').value,
+   claim:signingUp&&Boolean(existingInbox)&&$('account-claim').checked
+  });
+  $('account-form').reset();
+  window.location.reload();
+ }catch(error){
+  $('account-error').textContent=error.message;
+ }finally{
+  authBusy=false;
+  $('account-action').disabled=false;
+  $('account-switch').disabled=false;
+ }
+};
+$('sign-out').onclick=async()=>{
+ $('sign-out').disabled=true;
+ try{
+  await api('/api/logout',{});
+  $('messenger-app').hidden=true;
+  window.location.reload();
+ }catch(error){
+  toast(error.message);
+  $('sign-out').disabled=false;
+ }
+};
 function renderContacts(){const signature=JSON.stringify(devices);if(signature===lastCards)return;lastCards=signature;$('contacts').replaceChildren();$('device-count').textContent=String(devices.filter(item=>!item.is_self).length);
- if(!devices.length){const empty=document.createElement('p');empty.className='preview';empty.style.cssText='padding:15px;white-space:normal;line-height:1.8';empty.textContent='No other computers yet. Open the invite link on another device.';$('contacts').append(empty);}
- for(const device of devices){const button=document.createElement('button');button.type='button';button.className='contact'+(peer===device.id?' active':'');button.dataset.device=device.id;button.setAttribute('aria-label',device.name+(device.unread?', '+device.unread+' unread messages':''));button.setAttribute('aria-pressed',String(peer===device.id));
+ if(!devices.length){const empty=document.createElement('p');empty.className='preview';empty.style.cssText='padding:15px;white-space:normal;line-height:1.8';empty.textContent=me.username?'No contacts yet. Share the invite link so others can sign up.':'No other computers yet. Open the invite link on another device.';$('contacts').append(empty);}
+ for(const device of devices){const button=document.createElement('button');button.type='button';button.className='contact'+(peer===device.id?' active':'');button.dataset.device=device.id;button.setAttribute('aria-label',device.name+(device.username?' (@'+device.username+')':'')+(device.unread?', '+device.unread+' unread messages':''));button.setAttribute('aria-pressed',String(peer===device.id));
  const avatar=document.createElement('span');avatar.className='avatar';avatar.textContent=initials(device.name);const dot=document.createElement('span');dot.className='online-dot'+(device.online?' on':'');avatar.append(dot);
  const main=document.createElement('span');main.className='contact-main';const top=document.createElement('span');top.className='contact-top';const name=document.createElement('span');name.className='contact-name';name.textContent=device.name;top.append(name);
+ if(device.username&&device.name!==device.username){const handle=document.createElement('span');handle.className='contact-handle';handle.textContent='@'+device.username;top.append(handle);}
  if(device.unread){const badge=document.createElement('span');badge.className='badge';badge.textContent=String(device.unread);top.append(badge);}
- const preview=document.createElement('span');preview.className='preview';preview.textContent=device.preview||device.ip+' · '+(device.online?'Online':'Offline');main.append(top,preview);button.append(avatar,main);button.onclick=()=>selectPeer(device.id);$('contacts').append(button);}
+ const preview=document.createElement('span');preview.className='preview';const presence=device.online?'Online':'Offline';preview.textContent=messagePreview(device.preview||'')||(me.username?presence:device.ip+' · '+presence);main.append(top,preview);button.append(avatar,main);button.onclick=()=>selectPeer(device.id);$('contacts').append(button);}
  updateHeader();}
-function updateHeader(){const device=devices.find(item=>item.id===peer);if(!device)return;$('chat-title').textContent=device.name;$('chat-meta').textContent=device.is_self?'Notes kept in this computer’s inbox':(device.online?'Online':'Offline · messages will wait')+' · '+device.ip;$('chat-avatar').textContent=initials(device.name);}
-async function selectPeer(id){if(peer)drafts.set(peer,$('compose').value);peer=id;selectedGeneration++;older=[];newest=[];lastMessages='';lastCards='';$('compose').value=drafts.get(id)||'';$('error').textContent='';$('welcome').hidden=true;$('chat-body').hidden=false;$('send-form').hidden=false;renderContacts();renderFiles();try{await loadHistory();}catch(error){$('error').textContent=error.message;}$('compose').focus();}
+function updateHeader(){
+ const device=devices.find(item=>item.id===peer);
+ if(!device)return;
+ $('chat-title').textContent=device.name;
+ $('chat-avatar').textContent=initials(device.name);
+ $('send-form').hidden=Boolean(device.archived);
+ if(device.archived)$('chat-meta').textContent='Read-only until this contact links an account';
+ else if(device.is_self)$('chat-meta').textContent=me.username?'Notes saved to your account':'Notes kept in this computer’s inbox';
+ else{
+  const presence=device.online?'Online':'Offline · messages will wait';
+  $('chat-meta').textContent=device.username?'@'+device.username+' · '+presence:presence+' · '+device.ip;
+ }
+}
+async function selectPeer(id){closeAttachments();if(peer)drafts.set(peer,$('compose').value);peer=id;selectedGeneration++;older=[];newest=[];lastMessages='';lastCards='';$('compose').value=drafts.get(id)||'';$('error').textContent='';$('welcome').hidden=true;$('chat-body').hidden=false;renderContacts();renderFiles();try{await loadHistory();}catch(error){$('error').textContent=error.message;}($('send-form').hidden?$('chat-body'):$('compose')).focus();}
 function renderMessages(force=false){const all=older.concat(newest).filter((item,index,rows)=>rows.findIndex(other=>other.id===item.id)===index);const signature=JSON.stringify(all);if(signature===lastMessages&&!force)return;
  const body=$('chat-body');const nearBottom=body.scrollHeight-body.scrollTop-body.clientHeight<100;const oldHeight=body.scrollHeight;const firstRender=!lastMessages;lastMessages=signature;$('messages').replaceChildren();let previousDay='';
  for(const message of all){const date=new Date(message.sent*1000);const day=dateFormat.format(date);if(day!==previousDay){const divider=document.createElement('div');divider.className='day';divider.textContent=day;$('messages').append(divider);previousDay=day;}
  const row=document.createElement('article');row.className='message'+(message.sender===me.id?' mine':'');row.dataset.message=message.id;const bubble=document.createElement('div');bubble.className='bubble'+(message.attachment?' file-bubble':'');
- if(message.body){const text=document.createElement('pre');text.className='body';text.dir='auto';text.textContent=message.body;bubble.append(text);}
+ if(message.body){const text=document.createElement('div');text.className='body';text.dir='auto';renderRichText(text,message.body);bubble.append(text);}
  if(message.attachment){const file=message.attachment;const link=document.createElement('a');link.className='attachment';link.href='/api/file?id='+encodeURIComponent(message.id);link.download=file.name;link.setAttribute('aria-label','Download '+file.name);const icon=document.createElement('span');icon.className='file-icon';icon.textContent='📄';icon.setAttribute('aria-hidden','true');const details=document.createElement('span');details.className='file-details';const name=document.createElement('span');name.className='file-name';name.dir='auto';name.textContent=file.name;const size=document.createElement('span');size.className='file-size';size.textContent=formatSize(file.size);details.append(name,size);const label=document.createElement('span');label.className='download-label';label.textContent='↓ Download';link.append(icon,details,label);bubble.append(link);}
- const footer=document.createElement('div');footer.className='bubble-footer';if(message.body){const copyButton=document.createElement('button');copyButton.type='button';copyButton.className='copy-message';copyButton.textContent='Copy';copyButton.setAttribute('aria-label','Copy message');copyButton.onclick=()=>copy(message.body);footer.append(copyButton);}
+ const footer=document.createElement('div');footer.className='bubble-footer';const actions=document.createElement('span');actions.className='message-actions';if(message.body){const copyButton=document.createElement('button');copyButton.type='button';copyButton.className='copy-message';copyButton.textContent='Copy';copyButton.setAttribute('aria-label','Copy message');copyButton.onclick=()=>copy(message.body);actions.append(copyButton);}
+ const remove=document.createElement('button');remove.type='button';remove.className='delete-message';remove.textContent='Delete';remove.setAttribute('aria-label','Delete message');remove.disabled=moving;remove.onclick=()=>openDelete(message);actions.append(remove);footer.append(actions);
  const stamp=document.createElement('span');stamp.textContent=timeFormat.format(date)+(message.sender===me.id?(message.read_at?' · Read':' · Sent'):'');footer.append(stamp);bubble.append(footer);row.append(bubble);$('messages').append(row);}
  if(!all.length){const empty=document.createElement('div');empty.className='conversation-empty';empty.textContent='No messages yet. Send the first one below.';$('messages').append(empty);}
  $('earlier').hidden=!more;if(firstRender||nearBottom||force)body.scrollTop=body.scrollHeight;else body.scrollTop+=body.scrollHeight-oldHeight;}
+function openDelete(message){if(moving||deleteBusy)return;pendingDelete=message.id;$('delete-preview').textContent=message.attachment?message.attachment.name:message.body.slice(0,180);$('delete-error').textContent='';$('delete-dialog').showModal();}
+async function confirmDelete(scope){if(deleteBusy||pendingDelete===null)return;deleteBusy=true;const id=pendingDelete;for(const name of ['delete-me','delete-both','delete-cancel'])$(name).disabled=true;
+ try{const result=await api('/api/delete',{id,scope});selectedGeneration++;older=older.filter(message=>message.id!==id);newest=newest.filter(message=>message.id!==id);lastMessages='';renderMessages();$('delete-dialog').close();pendingDelete=null;lastCards='';toast(result.file_cleanup_pending?'Message deleted. Stored file removal is pending.':scope==='both'?'Deleted for both participants.':'Deleted from your chat.');await refresh();}
+ catch(error){$('delete-error').textContent=error.message;}finally{deleteBusy=false;for(const name of ['delete-me','delete-both','delete-cancel'])$(name).disabled=false;}}
+$('delete-me').onclick=()=>confirmDelete('me');$('delete-both').onclick=()=>confirmDelete('both');
+$('delete-cancel').onclick=()=>{if(!deleteBusy)$('delete-dialog').close();};
+$('delete-dialog').addEventListener('cancel',event=>{if(deleteBusy)event.preventDefault();});
+$('delete-dialog').addEventListener('close',()=>{if(!deleteBusy)pendingDelete=null;});
 async function loadHistory(){if(!peer)return;const selected=peer,generation=selectedGeneration;const history=await api('/api/history?peer='+encodeURIComponent(selected));if(generation!==selectedGeneration||selected!==peer)return;if(older.length){const latestIds=new Set(history.messages.map(item=>item.id));older=older.concat(newest.filter(item=>!latestIds.has(item.id)));}newest=history.messages;more=older.length?more:history.more;renderMessages();
  const body=$('chat-body');if(document.visibilityState==='visible'&&document.hasFocus()&&newest.length&&body.scrollHeight-body.scrollTop-body.clientHeight<100){await api('/api/read',{peer:selected,through:newest[newest.length-1].id});}}
-async function refresh(){if(refreshBusy)return;refreshBusy=true;try{const state=await api('/api/state');me=state.me;csrf=state.csrf;invite=state.url;devices=state.devices;
+async function refresh(){if(refreshBusy)return;refreshBusy=true;try{const state=await api('/api/state');
+ if(me&&state.me.id!==me.id&&state.me.username){$('messenger-app').hidden=true;window.location.reload();return;}
+ if(!me&&state.me.username){
+  $('name-label').textContent='Display name';
+  $('name').setAttribute('aria-label','Display name');
+  $('contacts-heading').textContent='Contacts';
+  $('contacts').setAttribute('aria-label','Contacts and conversations');
+  $('account-handle').textContent='@'+state.me.username;
+  $('account-handle').hidden=false;
+  $('sign-out').hidden=false;
+  $('welcome-title').textContent='Choose a contact';
+  $('welcome-description').textContent='Invite someone on the LAN to create an account.';
+  $('discover').textContent='Invite someone';
+ }
+ $('account-gate').hidden=true;
+ $('messenger-app').hidden=false;
+ me=state.me;csrf=state.csrf;invite=state.url;devices=state.devices;
  if(peer&&state.aliases&&state.aliases[peer]){const previous=peer;peer=state.aliases[peer];if(drafts.has(previous)){drafts.set(peer,drafts.get(previous));drafts.delete(previous);}if(fileDrafts.has(previous)){fileDrafts.set(peer,(fileDrafts.get(peer)||[]).concat(fileDrafts.get(previous)));fileDrafts.delete(previous);renderFiles();}lastCards='';lastMessages='';older=[];}
+ if(historyRevision!==null&&historyRevision!==state.history_revision){selectedGeneration++;older=[];newest=[];lastMessages='';more=false;}historyRevision=state.history_revision;
  if(document.activeElement!==$('name'))$('name').value=me.name;$('your-ip').textContent=me.ip;$('invite-url').textContent=invite;$('dialog-url').textContent=invite;document.title=(state.unread?'('+state.unread+') ':'')+'LAN Messenger';renderContacts();if(peer)await loadHistory();
  showMigration(state.migration);
- $('connection').textContent='Connected over LAN';$('connection-dot').classList.remove('off');}catch(error){$('connection').textContent='Reconnecting…';$('connection-dot').classList.add('off');}finally{refreshBusy=false;}}
-$('profile').onsubmit=async event=>{event.preventDefault();try{await api('/api/name',{name:$('name').value});toast('Computer name saved.');lastCards='';await refresh();}catch(error){toast(error.message);}};
+ $('connection').textContent='Connected over LAN';$('connection-dot').classList.remove('off');
+ }catch(error){
+  if(error.status===401){
+   $('messenger-app').hidden=true;
+   if(me){window.location.reload();return;}
+   if($('account-gate').hidden){
+    existingInbox=error.data.existing_inbox;
+    signingUp=Boolean(existingInbox);
+    renderAccountForm();
+    $('account-gate').hidden=false;
+    $('account-username').focus();
+   }
+  }else{
+   $('connection').textContent='Reconnecting…';
+   $('connection-dot').classList.add('off');
+  }
+ }finally{refreshBusy=false;}}
+let nameBusy=false;
+async function updateProfileName(reset=false){if(nameBusy)return;nameBusy=true;$('save-name').disabled=true;$('reset-name').disabled=true;
+ try{const result=await api(reset?'/api/name/reset':'/api/name',reset?{}:{name:$('name').value});if(reset){$('name').value=result.name;if(me)me.name=result.name;}toast(reset?'Default name restored.':'Computer name saved.');lastCards='';await refresh();}catch(error){toast(error.message);}finally{nameBusy=false;$('save-name').disabled=false;$('reset-name').disabled=false;}}
+$('profile').onsubmit=event=>{event.preventDefault();return updateProfileName();};
+$('reset-name').onclick=()=>updateProfileName(true);
 $('send-form').onsubmit=async event=>{event.preventDefault();if(busy||moving||!peer)return;const text=$('compose').value,target=peer,files=(fileDrafts.get(target)||[]).slice();if(!text.trim()&&!files.length)return;busy=true;$('send').disabled=true;$('error').textContent='';renderFiles();try{
  if(text.trim()){await api('/api/send',{peer:target,text});if(drafts.get(target)===text)drafts.delete(target);if(peer===target&&$('compose').value===text)$('compose').value='';}
  for(let index=0;index<files.length;index++){const file=files[index];await uploadFile(target,file,index+1,files.length);fileDrafts.set(target,(fileDrafts.get(target)||[]).filter(item=>item!==file));if(peer===target){renderFiles();await loadHistory();}}
  if(peer===target){await loadHistory();$('chat-body').scrollTop=$('chat-body').scrollHeight;}await refresh();}catch(error){$('error').textContent=error.message;}finally{busy=false;activeUpload=null;$('send').disabled=moving;$('upload-status').hidden=true;renderFiles();$('compose').focus();}};
 $('copy-setup').onclick=()=>copy(setupCommand);$('cancel-migration').onclick=async()=>{try{const control=await api('/api/admin');const response=await fetch('/api/admin/migration/resume',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':control.token},body:'{}'});if(!response.ok)throw new Error('Could not cancel the move.');await refresh();}catch(error){toast(error.message);}};
-$('attach').onclick=()=>$('file-input').click();$('file-input').onchange=()=>{addFiles($('file-input').files);$('file-input').value='';};$('cancel-upload').onclick=()=>{if(activeUpload)activeUpload.abort();};
+let photoPeer=null;
+function closeAttachments(restoreFocus=false){$('attachment-options').hidden=true;$('attach').setAttribute('aria-expanded','false');if(restoreFocus)$('attach').focus();}
+$('attach').onclick=()=>{if(busy||moving||!peer)return;const opening=$('attachment-options').hidden;closeAttachments();if(opening){$('attachment-options').hidden=false;$('attach').setAttribute('aria-expanded','true');$('choose-files').focus();}};
+$('choose-files').onclick=()=>{closeAttachments(true);$('file-input').click();};
+$('take-photo').onclick=()=>{if(busy||moving||!peer)return;photoPeer=peer;$('photo-input').value='';closeAttachments(true);$('photo-input').click();};
+$('photo-input').onchange=()=>{const files=Array.from($('photo-input').files||[]),target=photoPeer;photoPeer=null;$('photo-input').value='';if(!files.length)return;if(files.some(file=>!file.type.startsWith('image/'))){$('error').textContent='Choose a photo, or use Choose files for other attachments.';return;}addFiles(files,target);if(target&&target!==peer&&!busy&&!moving)toast('Photo added to the conversation where you opened the camera.');};
+$('photo-input').addEventListener('cancel',()=>{photoPeer=null;$('photo-input').value='';});
+document.addEventListener('click',event=>{if(!$('attachment-picker').contains(event.target))closeAttachments();});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('attachment-options').hidden){event.preventDefault();closeAttachments(true);}});
+$('attachment-picker').addEventListener('focusout',event=>{if(event.relatedTarget&&!$('attachment-picker').contains(event.relatedTarget))closeAttachments();});
+$('file-input').onchange=()=>{addFiles($('file-input').files);$('file-input').value='';};$('cancel-upload').onclick=()=>{if(activeUpload)activeUpload.abort();};
 const dropArea=document.querySelector('.main');let dragDepth=0;dropArea.addEventListener('dragenter',event=>{if(Array.from(event.dataTransfer.types).includes('Files')){event.preventDefault();dragDepth++;if(peer&&!busy)dropArea.classList.add('dragging');}});dropArea.addEventListener('dragleave',()=>{if(--dragDepth<=0){dragDepth=0;dropArea.classList.remove('dragging');}});dropArea.addEventListener('dragover',event=>{if(Array.from(event.dataTransfer.types).includes('Files')){event.preventDefault();event.dataTransfer.dropEffect=peer&&!busy?'copy':'none';}});dropArea.addEventListener('drop',event=>{event.preventDefault();dragDepth=0;dropArea.classList.remove('dragging');if(!peer)toast('Choose a computer first.');else addFiles(event.dataTransfer.files);});
-$('compose').onkeydown=event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();$('send-form').requestSubmit();}};
+for(const button of document.querySelectorAll('[data-format]')){button.addEventListener('pointerdown',event=>event.preventDefault());button.onclick=()=>formatSelection(button.dataset.format);}
+$('compose').onkeydown=event=>{if(event.isComposing)return;if((event.ctrlKey||event.metaKey)&&!event.altKey){const key=event.key.toLowerCase();const style=event.shiftKey?({x:'strike',m:'mono','.':'quote','>':'quote'}[key]):({b:'bold',i:'italic',u:'underline'}[key]);if(style){event.preventDefault();formatSelection(style);return;}}if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();$('send-form').requestSubmit();}};
+// Native paste works on LAN HTTP without clipboard-read permissions.
+let pastedImageCount=0;
+$('compose').addEventListener('paste',event=>{
+ const clipboard=event.clipboardData;if(!clipboard)return;
+ let images=Array.from(clipboard.files||[]).filter(file=>file.type.startsWith('image/'));
+ if(!images.length)images=Array.from(clipboard.items||[]).filter(item=>item.kind==='file'&&item.type.startsWith('image/')).map(item=>item.getAsFile()).filter(Boolean);
+ if(!images.length)return;
+ // Keep native text insertion when the clipboard also includes a caption.
+ if(!clipboard.getData('text/plain'))event.preventDefault();
+ if(!peer||busy||moving){toast(!peer?'Choose a conversation before pasting an image.':'Wait until the current operation finishes, then paste again.');return;}
+ images=images.map(file=>{
+  if(file.name)return file;
+  const extension=({'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif'})[file.type]||'img';
+  return new File([file],'pasted-image-'+Date.now()+'-'+(++pastedImageCount)+'.'+extension,{type:file.type});
+ });
+ addFiles(images);
+});
 $('compose').oninput=()=>{if(peer)drafts.set(peer,$('compose').value);};
 $('earlier').onclick=async()=>{if(loading||!peer)return;loading=true;const selected=peer,generation=selectedGeneration;try{const ids=older.concat(newest).map(item=>item.id);const history=await api('/api/history?peer='+encodeURIComponent(selected)+'&before='+Math.min(...ids));if(generation!==selectedGeneration)return;older=history.messages.concat(older);more=history.more;renderMessages();}catch(error){toast(error.message);}finally{loading=false;}};
 $('copy-invite').onclick=()=>copy(invite);$('dialog-copy').onclick=()=>copy(invite);$('close-dialog').onclick=()=>$('discovery').close();

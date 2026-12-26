@@ -6,6 +6,86 @@ import re
 import socket
 import subprocess
 import sys
+import threading
+import time
+
+AVAHI_ESTABLISHED = 2
+
+
+def device_name(ip, agent):
+    """A readable fallback when the LAN does not publish a computer name."""
+    if "Android" in agent:
+        label = "Android phone" if "Mobile" in agent else "Android tablet"
+    elif "iPad" in agent:
+        label = "iPad"
+    elif "iPhone" in agent:
+        label = "iPhone"
+    elif "Windows" in agent:
+        label = "Windows PC"
+    elif "Linux" in agent or "Ubuntu" in agent:
+        label = "Linux PC"
+    elif "Macintosh" in agent or "Mac" in agent:
+        label = "Mac"
+    else:
+        label = "Computer"
+    address = ipaddress.ip_address(ip)
+    suffix = str(address).rsplit(".", 1)[-1] if address.version == 4 else str(address)
+    return label + " · " + suffix
+
+
+def clean_hostname(value):
+    value = value.rstrip(".")
+    try:
+        ipaddress.ip_address(value)
+        return None
+    except ValueError:
+        pass
+    name = value.split(".", 1)[0]
+    if name.lower() in {"localhost", "localhost6", "ip6-localhost", "unknown", "(none)"}:
+        return None
+    if not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9])?", name):
+        return None
+    return name[:48]
+
+
+class NetworkNames:
+    """Cached reverse lookup with at most four daemon workers; never blocks chat."""
+    def __init__(self, host, lookup=None):
+        self.host = host
+        self.lookup = lookup or socket.gethostbyaddr
+        self.local_name = clean_hostname(socket.gethostname())
+        self.lock = threading.Lock()
+        self.slots = threading.BoundedSemaphore(4)
+        self.cache = {}
+        self.pending = set()
+
+    def get(self, ip):
+        if ip == self.host:
+            return self.local_name
+        with self.lock:
+            cached, expires = self.cache.get(ip, (None, 0))
+            if expires > time.monotonic() or ip in self.pending:
+                return cached
+            if not self.slots.acquire(blocking=False):
+                return cached
+            self.pending.add(ip)
+        threading.Thread(target=self._resolve, args=(ip,), daemon=True).start()
+        return cached
+
+    def _resolve(self, ip):
+        try:
+            try:
+                name = clean_hostname(self.lookup(ip)[0])
+            except (OSError, ValueError, UnicodeError):
+                name = None
+            with self.lock:
+                if len(self.cache) >= 256 and ip not in self.cache:
+                    self.cache.pop(next(iter(self.cache)))
+                self.cache[ip] = (name, time.monotonic() + 300)
+        finally:
+            with self.lock:
+                self.pending.discard(ip)
+            self.slots.release()
 
 
 def run(command):
@@ -15,6 +95,32 @@ def run(command):
 
 def linux_addresses():
     return json.loads(run(["ip", "-j", "-4", "address", "show", "up"]))
+
+
+def publish_mdns(hostname, address):
+    """Keep an IPv4 hostname registered on the interface serving LAN Messenger."""
+    import dbus
+
+    interface = next((item["ifindex"] for item in linux_addresses()
+                      if any(entry["local"] == address for entry in item.get("addr_info", []))), None)
+    if interface is None:
+        raise ValueError(f"No interface has the messenger address {address}.")
+    bus = dbus.SystemBus()
+    service = "org.freedesktop.Avahi"
+    server = dbus.Interface(bus.get_object(service, "/"), service + ".Server")
+    group = dbus.Interface(bus.get_object(service, server.EntryGroupNew(timeout=3)), service + ".EntryGroup")
+    # Publish only on the LAN interface and leave the machine's reverse DNS alone.
+    group.AddAddress(interface, 0, 16, hostname, address, timeout=3)
+    group.Commit(timeout=3)
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        state = group.GetState(timeout=3)
+        if state == AVAHI_ESTABLISHED:
+            return group
+        if state in (3, 4):
+            raise ValueError(f"Avahi could not register {hostname}. Check for another device using that name.")
+        time.sleep(0.1)
+    raise TimeoutError(f"Avahi did not register {hostname} in time.")
 
 
 def detect_host(network=None):
